@@ -1,0 +1,824 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trạm Quan Trắc Thời Tiết</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b1220;
+            color: #e5e7eb;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 1500px;
+            margin: auto;
+            padding: 25px 0;
+        }
+
+        /* HEADER */
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 28px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 13px;
+            background: #2563eb;
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+        }
+
+        .logo h1 {
+            font-size: 22px;
+        }
+
+        .logo p {
+            color: #94a3b8;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            background: #172554;
+            padding: 10px 15px;
+            border-radius: 9px;
+            font-size: 13px;
+            color: #93c5fd;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #f59e0b;
+            border-radius: 50%;
+            margin-right: 7px;
+        }
+
+        /* SECTION */
+
+        .section-title {
+            font-size: 19px;
+            margin: 25px 0 15px;
+        }
+
+        .section-subtitle {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 5px;
+        }
+
+        /* GRID */
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+        }
+
+        .card {
+            background: #151f31;
+            border: 1px solid #263449;
+            border-radius: 13px;
+            padding: 20px;
+            min-width: 0;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: #3b82f6;
+            transform: translateY(-2px);
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-name {
+            color: #a5b4c7;
+            font-size: 14px;
+        }
+
+        .card-icon {
+            font-size: 23px;
+        }
+
+        .card-value {
+            font-size: 30px;
+            font-weight: bold;
+            color: #f8fafc;
+        }
+
+        .unit {
+            font-size: 14px;
+            color: #94a3b8;
+            font-weight: normal;
+        }
+
+        .card-note {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 12px;
+        }
+
+        /* FORECAST */
+
+        .forecast {
+            background: linear-gradient(110deg, #172554, #172b45);
+            border: 1px solid #29436b;
+            border-radius: 13px;
+            padding: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .forecast h3 {
+            font-size: 17px;
+            margin-bottom: 10px;
+        }
+
+        .forecast p {
+            color: #bfdbfe;
+            font-size: 14px;
+        }
+
+        .forecast-icon {
+            font-size: 48px;
+        }
+
+        /* CHART */
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 16px;
+        }
+
+        .chart-card {
+            background: #151f31;
+            border: 1px solid #263449;
+            border-radius: 13px;
+            padding: 20px;
+            min-width: 0;
+        }
+
+        .chart-card h3 {
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        /* TABLE */
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 750px;
+        }
+
+        th, td {
+            text-align: center;
+            padding: 15px 12px;
+            border-bottom: 1px solid #263449;
+            font-size: 13px;
+        }
+
+        th {
+            color: #93c5fd;
+            background: #19263b;
+        }
+
+        td {
+            color: #cbd5e1;
+        }
+
+        .empty {
+            color: #64748b;
+            padding: 30px;
+        }
+
+        /* FOOTER */
+
+        footer {
+            text-align: center;
+            color: #64748b;
+            font-size: 12px;
+            padding: 30px 10px;
+        }
+
+        /* RESPONSIVE */
+
+        @media (max-width: 1000px) {
+            .grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 550px) {
+            .container {
+                width: 92%;
+                padding-top: 18px;
+            }
+
+            .logo h1 {
+                font-size: 17px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+
+            .card {
+                padding: 14px;
+            }
+
+            .card-value {
+                font-size: 23px;
+            }
+
+            .card-name {
+                font-size: 12px;
+            }
+
+            .card-icon {
+                font-size: 19px;
+            }
+
+            .header-right {
+                width: 100%;
+            }
+
+            .status {
+                width: 100%;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+
+    <header>
+        <div class="logo">
+            <div class="logo-icon">🌤️</div>
+
+            <div>
+                <h1>TRẠM QUAN TRẮC THỜI TIẾT</h1>
+                <p>HỆ THỐNG GIÁM SÁT THỜI TIẾT IOT - ESP32</p>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <div class="status">
+                <span class="status-dot" id="connectionDot"></span>
+                <span id="connectionText">Chưa kết nối Firebase</span>
+            </div>
+        </div>
+    </header>
+
+
+    <!-- OVERVIEW -->
+
+    <h2 class="section-title">Tổng quan hệ thống</h2>
+
+    <p class="section-subtitle">
+        Các thông số môi trường được thu thập từ trạm quan trắc ESP32
+    </p>
+
+    <div class="grid">
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Nhiệt độ</span>
+                <span class="card-icon">🌡️</span>
+            </div>
+            <div class="card-value">
+                <span id="temperature">--</span>
+                <span class="unit">°C</span>
+            </div>
+            <p class="card-note">Cảm biến SHT30</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Độ ẩm không khí</span>
+                <span class="card-icon">💧</span>
+            </div>
+            <div class="card-value">
+                <span id="humidity">--</span>
+                <span class="unit">%</span>
+            </div>
+            <p class="card-note">Cảm biến SHT30</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Cường độ ánh sáng</span>
+                <span class="card-icon">☀️</span>
+            </div>
+            <div class="card-value">
+                <span id="light">--</span>
+                <span class="unit">Lux</span>
+            </div>
+            <p class="card-note">Cảm biến BH1750</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Tốc độ gió</span>
+                <span class="card-icon">🌬️</span>
+            </div>
+            <div class="card-value">
+                <span id="windSpeed">--</span>
+                <span class="unit">m/s</span>
+            </div>
+            <p class="card-note">Cảm biến Hall A3144</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Hướng gió</span>
+                <span class="card-icon">🧭</span>
+            </div>
+            <div class="card-value" style="font-size:24px">
+                <span id="windDirection">--</span>
+            </div>
+            <p class="card-note">Cảm biến AS5600</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Trạng thái mưa</span>
+                <span class="card-icon">🌧️</span>
+            </div>
+            <div class="card-value" style="font-size:24px">
+                <span id="rain">--</span>
+            </div>
+            <p class="card-note">Cảm biến mưa</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Cấp độ gió</span>
+                <span class="card-icon">📊</span>
+            </div>
+            <div class="card-value">
+                <span id="windLevel">--</span>
+            </div>
+            <p class="card-note">Theo chương trình ESP32</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Tốc độ quay</span>
+                <span class="card-icon">🔄</span>
+            </div>
+            <div class="card-value">
+                <span id="rpm">--</span>
+                <span class="unit">RPM</span>
+            </div>
+            <p class="card-note">Cảm biến Hall A3144</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Góc hướng gió</span>
+                <span class="card-icon">📐</span>
+            </div>
+            <div class="card-value">
+                <span id="angle">--</span>
+                <span class="unit">°</span>
+            </div>
+            <p class="card-note">Cảm biến AS5600</p>
+        </div>
+
+        <div class="card">
+            <div class="card-top">
+                <span class="card-name">Thời gian cập nhật</span>
+                <span class="card-icon">🕒</span>
+            </div>
+            <div class="card-value" style="font-size:20px">
+                <span id="updateTime">--:--:--</span>
+            </div>
+            <p class="card-note">Thời điểm nhận dữ liệu</p>
+        </div>
+
+    </div>
+
+
+    <!-- FORECAST -->
+
+    <h2 class="section-title">Dự báo thời tiết</h2>
+
+    <div class="forecast">
+        <div>
+            <h3>🌤️ Dự báo từ trạm quan trắc</h3>
+            <p id="forecast">Đang chờ dữ liệu từ ESP32...</p>
+        </div>
+
+        <div class="forecast-icon">🌤️</div>
+    </div>
+
+
+    <!-- CHARTS -->
+
+    <h2 class="section-title">Biểu đồ quan trắc</h2>
+
+    <p class="section-subtitle">
+        Theo dõi sự thay đổi các thông số môi trường theo thời gian
+    </p>
+
+    <div class="chart-grid" style="margin-top:15px">
+
+        <div class="chart-card">
+            <h3>🌡️ Nhiệt độ và độ ẩm</h3>
+            <div class="chart-container">
+                <canvas id="environmentChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>🌬️ Tốc độ gió</h3>
+            <div class="chart-container">
+                <canvas id="windChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <h3>☀️ Cường độ ánh sáng</h3>
+            <div class="chart-container">
+                <canvas id="lightChart"></canvas>
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- HISTORY -->
+
+    <h2 class="section-title">Lịch sử quan trắc</h2>
+
+    <div class="chart-card">
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Thời gian</th>
+                        <th>Nhiệt độ</th>
+                        <th>Độ ẩm</th>
+                        <th>Ánh sáng</th>
+                        <th>Tốc độ gió</th>
+                        <th>Hướng gió</th>
+                        <th>Mưa</th>
+                    </tr>
+                </thead>
+
+                <tbody id="historyTable">
+                    <tr>
+                        <td colspan="7" class="empty">
+                            Chưa có dữ liệu lịch sử. Vui lòng kết nối Firebase.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <footer>
+        TRẠM QUAN TRẮC THỜI TIẾT ESP32
+        <br><br>
+        Hệ thống giám sát và lưu trữ dữ liệu trên Firebase Cloud
+    </footer>
+
+</div>
+
+
+<script>
+
+// ======================================
+// CẤU HÌNH BIỂU ĐỒ
+// ======================================
+
+Chart.defaults.color = "#94a3b8";
+Chart.defaults.borderColor = "#263449";
+
+const commonOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    plugins: {
+        legend: {
+            labels: {
+                color: "#cbd5e1"
+            }
+        }
+    },
+    scales: {
+        x: {
+            grid: {
+                color: "#263449"
+            }
+        },
+        y: {
+            grid: {
+                color: "#263449"
+            },
+            beginAtZero: true
+        }
+    }
+};
+
+
+// ======================================
+// KHỞI TẠO BIỂU ĐỒ
+// ======================================
+
+const environmentChart = new Chart(
+    document.getElementById("environmentChart"),
+    {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [
+                {
+                    label: "Nhiệt độ (°C)",
+                    data: [],
+                    borderColor: "#f59e0b",
+                    backgroundColor: "#f59e0b",
+                    tension: 0.35
+                },
+                {
+                    label: "Độ ẩm (%)",
+                    data: [],
+                    borderColor: "#38bdf8",
+                    backgroundColor: "#38bdf8",
+                    tension: 0.35
+                }
+            ]
+        },
+        options: commonOptions
+    }
+);
+
+
+const windChart = new Chart(
+    document.getElementById("windChart"),
+    {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Tốc độ gió (m/s)",
+                data: [],
+                borderColor: "#34d399",
+                backgroundColor: "#34d399",
+                tension: 0.35
+            }]
+        },
+        options: commonOptions
+    }
+);
+
+
+const lightChart = new Chart(
+    document.getElementById("lightChart"),
+    {
+        type: "line",
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Ánh sáng (Lux)",
+                data: [],
+                borderColor: "#facc15",
+                backgroundColor: "#facc15",
+                tension: 0.35
+            }]
+        },
+        options: commonOptions
+    }
+);
+
+
+// ======================================
+// CẬP NHẬT GIAO DIỆN TỪ DỮ LIỆU
+// ======================================
+
+function updateDashboard(data) {
+
+    document.getElementById("temperature").textContent =
+        data.temperature ?? "--";
+
+    document.getElementById("humidity").textContent =
+        data.humidity ?? "--";
+
+    document.getElementById("light").textContent =
+        data.light ?? "--";
+
+    document.getElementById("windSpeed").textContent =
+        data.windSpeed ?? "--";
+
+    document.getElementById("windDirection").textContent =
+        data.windDirection ?? "--";
+
+    document.getElementById("rain").textContent =
+        data.rain === true ? "Có mưa" :
+        data.rain === false ? "Không mưa" : "--";
+
+    document.getElementById("windLevel").textContent =
+        data.windLevel ?? "--";
+
+    document.getElementById("rpm").textContent =
+        data.rpm ?? "--";
+
+    document.getElementById("angle").textContent =
+        data.angle ?? "--";
+
+    document.getElementById("forecast").textContent =
+        data.forecast ?? "Chưa có dữ liệu dự báo";
+
+    if (data.timestamp) {
+        document.getElementById("updateTime").textContent =
+            new Date(data.timestamp).toLocaleTimeString("vi-VN");
+    }
+
+}
+
+
+// ======================================
+// CẬP NHẬT TRẠNG THÁI KẾT NỐI
+// ======================================
+
+function setConnectionStatus(connected) {
+
+    const dot = document.getElementById("connectionDot");
+    const text = document.getElementById("connectionText");
+
+    if (connected) {
+        dot.style.background = "#22c55e";
+        text.textContent = "Đã kết nối Firebase";
+    } else {
+        dot.style.background = "#f59e0b";
+        text.textContent = "Chưa kết nối Firebase";
+    }
+
+}
+
+
+// ======================================
+// CẬP NHẬT BIỂU ĐỒ TỪ LỊCH SỬ
+// ======================================
+
+function updateCharts(history) {
+
+    const labels = history.map(item =>
+        new Date(item.timestamp).toLocaleTimeString("vi-VN")
+    );
+
+    const temperatures = history.map(item => item.temperature);
+    const humidities = history.map(item => item.humidity);
+    const winds = history.map(item => item.windSpeed);
+    const lights = history.map(item => item.light);
+
+    environmentChart.data.labels = labels;
+    environmentChart.data.datasets[0].data = temperatures;
+    environmentChart.data.datasets[1].data = humidities;
+    environmentChart.update();
+
+    windChart.data.labels = labels;
+    windChart.data.datasets[0].data = winds;
+    windChart.update();
+
+    lightChart.data.labels = labels;
+    lightChart.data.datasets[0].data = lights;
+    lightChart.update();
+
+}
+
+
+// ======================================
+// CẬP NHẬT BẢNG LỊCH SỬ
+// ======================================
+
+function updateHistoryTable(history) {
+
+    const tbody = document.getElementById("historyTable");
+
+    if (!history || history.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Chưa có dữ liệu lịch sử
+                </td>
+            </tr>
+        `;
+        return;
+    }
+
+    tbody.innerHTML = "";
+
+    history.slice().reverse().forEach(item => {
+
+        const row = document.createElement("tr");
+
+        const values = [
+            new Date(item.timestamp).toLocaleString("vi-VN"),
+            item.temperature ?? "--",
+            item.humidity ?? "--",
+            item.light ?? "--",
+            item.windSpeed ?? "--",
+            item.windDirection ?? "--",
+            item.rain === true ? "Có mưa" :
+            item.rain === false ? "Không mưa" : "--"
+        ];
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+
+    });
+
+}
+
+
+// ======================================
+// CHUẨN BỊ KẾT NỐI FIREBASE
+// ======================================
+
+// Chưa kết nối Firebase ở phiên bản này.
+// Các hàm updateDashboard(), updateCharts(),
+// updateHistoryTable() sẽ nhận dữ liệu thật
+// sau khi hoàn thành cấu hình Firebase.
+
+setConnectionStatus(false);
+
+</script>
+
+</body>
+</html>
