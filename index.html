@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -333,7 +332,7 @@
         <div class="header-right">
             <div class="status">
                 <span class="status-dot" id="connectionDot"></span>
-                <span id="connectionText">Chưa kết nối Firebase</span>
+                <span id="connectionText">Đang kết nối Firebase...</span>
             </div>
         </div>
     </header>
@@ -424,7 +423,7 @@
                 <span class="card-name">Cấp độ gió</span>
                 <span class="card-icon">📊</span>
             </div>
-            <div class="card-value">
+            <div class="card-value" style="font-size:22px">
                 <span id="windLevel">--</span>
             </div>
             <p class="card-note">Theo chương trình ESP32</p>
@@ -538,7 +537,7 @@
                 <tbody id="historyTable">
                     <tr>
                         <td colspan="7" class="empty">
-                            Chưa có dữ liệu lịch sử. Vui lòng kết nối Firebase.
+                            Chưa có dữ liệu lịch sử. Đang chờ dữ liệu từ Firebase...
                         </td>
                     </tr>
                 </tbody>
@@ -557,6 +556,19 @@
 
 
 <script>
+
+// ======================================
+// CẤU HÌNH FIREBASE REALTIME DATABASE
+// ======================================
+
+const FIREBASE_CURRENT_URL =
+    "https://tram-quan-trac-thoi-tiet-9d57d-default-rtdb.asia-southeast1.firebasedatabase.app/tram_quan_trac/current.json";
+
+const POLL_INTERVAL_MS = 5000;
+const MAX_HISTORY_ITEMS = 20;
+const historyLog = [];
+let lastSampleSignature = "";
+
 
 // ======================================
 // CẤU HÌNH BIỂU ĐỒ
@@ -663,22 +675,61 @@ const lightChart = new Chart(
 
 
 // ======================================
+// CHUẨN HÓA DỮ LIỆU TỪ FIREBASE
+// ======================================
+
+function isRainingValue(rainVal) {
+    if (rainVal === true || rainVal === 1 || rainVal === "1" || rainVal === "true") return true;
+    if (rainVal === false || rainVal === 0 || rainVal === "0" || rainVal === "false") return false;
+    return null;
+}
+
+function normalizeFirebaseData(raw) {
+    const receivedAt = Date.now();
+    const angleVal = raw.windAngle ?? raw.angle ?? null;
+    const rainFlag = isRainingValue(raw.rain);
+
+    return {
+        temperature: raw.temperature !== undefined ? Number(raw.temperature) : null,
+        humidity: raw.humidity !== undefined ? Number(raw.humidity) : null,
+        light: raw.light !== undefined ? Number(raw.light) : null,
+        windSpeed: raw.windSpeed !== undefined ? Number(raw.windSpeed) : null,
+        windDirection: raw.windDirection ?? "--",
+        rain: rainFlag,
+        windLevel: raw.windLevel ?? "--",
+        rpm: raw.rpm !== undefined ? Number(raw.rpm) : null,
+        angle: angleVal !== null ? Number(angleVal) : null,
+        forecast: raw.forecast ?? "Chưa có dữ liệu dự báo",
+        uptimeMs: raw.uptime_ms ?? null,
+        timestamp: raw.timestamp ?? receivedAt
+    };
+}
+
+
+// ======================================
 // CẬP NHẬT GIAO DIỆN TỪ DỮ LIỆU
 // ======================================
 
 function updateDashboard(data) {
-
     document.getElementById("temperature").textContent =
-        data.temperature ?? "--";
+        data.temperature !== null && !Number.isNaN(data.temperature)
+            ? data.temperature.toFixed(1)
+            : "--";
 
     document.getElementById("humidity").textContent =
-        data.humidity ?? "--";
+        data.humidity !== null && !Number.isNaN(data.humidity)
+            ? data.humidity.toFixed(1)
+            : "--";
 
     document.getElementById("light").textContent =
-        data.light ?? "--";
+        data.light !== null && !Number.isNaN(data.light)
+            ? Math.round(data.light)
+            : "--";
 
     document.getElementById("windSpeed").textContent =
-        data.windSpeed ?? "--";
+        data.windSpeed !== null && !Number.isNaN(data.windSpeed)
+            ? data.windSpeed.toFixed(2)
+            : "--";
 
     document.getElementById("windDirection").textContent =
         data.windDirection ?? "--";
@@ -691,19 +742,20 @@ function updateDashboard(data) {
         data.windLevel ?? "--";
 
     document.getElementById("rpm").textContent =
-        data.rpm ?? "--";
+        data.rpm !== null && !Number.isNaN(data.rpm)
+            ? data.rpm.toFixed(1)
+            : "--";
 
     document.getElementById("angle").textContent =
-        data.angle ?? "--";
+        data.angle !== null && !Number.isNaN(data.angle)
+            ? Math.round(data.angle)
+            : "--";
 
     document.getElementById("forecast").textContent =
         data.forecast ?? "Chưa có dữ liệu dự báo";
 
-    if (data.timestamp) {
-        document.getElementById("updateTime").textContent =
-            new Date(data.timestamp).toLocaleTimeString("vi-VN");
-    }
-
+    document.getElementById("updateTime").textContent =
+        new Date(data.timestamp).toLocaleTimeString("vi-VN");
 }
 
 
@@ -711,19 +763,20 @@ function updateDashboard(data) {
 // CẬP NHẬT TRẠNG THÁI KẾT NỐI
 // ======================================
 
-function setConnectionStatus(connected) {
-
+function setConnectionStatus(state, message) {
     const dot = document.getElementById("connectionDot");
     const text = document.getElementById("connectionText");
 
-    if (connected) {
+    if (state === "connected") {
         dot.style.background = "#22c55e";
-        text.textContent = "Đã kết nối Firebase";
+        text.textContent = message || "Đã kết nối Firebase";
+    } else if (state === "error") {
+        dot.style.background = "#ef4444";
+        text.textContent = message || "Lỗi kết nối Firebase";
     } else {
         dot.style.background = "#f59e0b";
-        text.textContent = "Chưa kết nối Firebase";
+        text.textContent = message || "Chờ dữ liệu Firebase";
     }
-
 }
 
 
@@ -732,7 +785,6 @@ function setConnectionStatus(connected) {
 // ======================================
 
 function updateCharts(history) {
-
     const labels = history.map(item =>
         new Date(item.timestamp).toLocaleTimeString("vi-VN")
     );
@@ -754,7 +806,6 @@ function updateCharts(history) {
     lightChart.data.labels = labels;
     lightChart.data.datasets[0].data = lights;
     lightChart.update();
-
 }
 
 
@@ -763,7 +814,6 @@ function updateCharts(history) {
 // ======================================
 
 function updateHistoryTable(history) {
-
     const tbody = document.getElementById("historyTable");
 
     if (!history || history.length === 0) {
@@ -780,15 +830,14 @@ function updateHistoryTable(history) {
     tbody.innerHTML = "";
 
     history.slice().reverse().forEach(item => {
-
         const row = document.createElement("tr");
 
         const values = [
             new Date(item.timestamp).toLocaleString("vi-VN"),
-            item.temperature ?? "--",
-            item.humidity ?? "--",
-            item.light ?? "--",
-            item.windSpeed ?? "--",
+            item.temperature !== null ? `${item.temperature.toFixed(1)} °C` : "--",
+            item.humidity !== null ? `${item.humidity.toFixed(1)} %` : "--",
+            item.light !== null ? `${Math.round(item.light)} Lux` : "--",
+            item.windSpeed !== null ? `${item.windSpeed.toFixed(2)} m/s` : "--",
             item.windDirection ?? "--",
             item.rain === true ? "Có mưa" :
             item.rain === false ? "Không mưa" : "--"
@@ -801,22 +850,52 @@ function updateHistoryTable(history) {
         });
 
         tbody.appendChild(row);
-
     });
-
 }
 
 
 // ======================================
-// CHUẨN BỊ KẾT NỐI FIREBASE
+// LẤY DỮ LIỆU TỪ FIREBASE
 // ======================================
 
-// Chưa kết nối Firebase ở phiên bản này.
-// Các hàm updateDashboard(), updateCharts(),
-// updateHistoryTable() sẽ nhận dữ liệu thật
-// sau khi hoàn thành cấu hình Firebase.
+async function fetchFromFirebase() {
+    try {
+        const response = await fetch(FIREBASE_CURRENT_URL, { cache: "no-store" });
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
 
-setConnectionStatus(false);
+        const raw = await response.json();
+        if (!raw) {
+            setConnectionStatus("waiting", "Đang chờ dữ liệu từ ESP32...");
+            return;
+        }
+
+        const normalized = normalizeFirebaseData(raw);
+        updateDashboard(normalized);
+        setConnectionStatus("connected", "Đã kết nối Firebase");
+
+        // Tránh thêm trùng lặp nếu ESP32 chưa gửi mẫu mới (dựa theo uptime_ms hoặc giá trị)
+        const signature = normalized.uptimeMs !== null
+            ? String(normalized.uptimeMs)
+            : `${normalized.temperature}|${normalized.humidity}|${normalized.light}|${normalized.windSpeed}|${normalized.rain}`;
+
+        if (signature !== lastSampleSignature) {
+            lastSampleSignature = signature;
+            historyLog.push(normalized);
+            if (historyLog.length > MAX_HISTORY_ITEMS) {
+                historyLog.shift();
+            }
+            updateCharts(historyLog);
+            updateHistoryTable(historyLog);
+        }
+    } catch (err) {
+        setConnectionStatus("error", "Lỗi kết nối Firebase");
+    }
+}
+
+fetchFromFirebase();
+setInterval(fetchFromFirebase, POLL_INTERVAL_MS);
 
 </script>
 
