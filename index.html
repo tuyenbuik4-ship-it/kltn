@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -5,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Trạm Quan Trắc Thời Tiết</title>
 
+    <!-- Thu vien bieu do -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
@@ -100,6 +102,7 @@
             color: #94a3b8;
             font-size: 13px;
             margin-top: 5px;
+            line-height: 1.6;
         }
 
         /* GRID */
@@ -144,6 +147,7 @@
             font-size: 30px;
             font-weight: bold;
             color: #f8fafc;
+            overflow-wrap: anywhere;
         }
 
         .unit {
@@ -180,6 +184,7 @@
         .forecast p {
             color: #bfdbfe;
             font-size: 14px;
+            line-height: 1.6;
         }
 
         .forecast-icon {
@@ -187,12 +192,6 @@
         }
 
         /* CHART */
-
-        .chart-grid {
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 16px;
-        }
 
         .chart-card {
             background: #151f31;
@@ -203,14 +202,89 @@
         }
 
         .chart-card h3 {
-            font-size: 15px;
+            font-size: 16px;
+            margin-bottom: 18px;
+        }
+
+        .chart-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
             margin-bottom: 20px;
+        }
+
+        .chart-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chart-tab {
+            background: #1e293b;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+            padding: 11px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: 0.2s;
+        }
+
+        .chart-tab:hover {
+            border-color: #3b82f6;
+        }
+
+        .chart-tab.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+        }
+
+        .chart-filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chart-filters select {
+            background: #1e293b;
+            color: #e5e7eb;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 11px 14px;
+            min-width: 180px;
+            outline: none;
+            font-size: 13px;
+        }
+
+        .chart-filters select:focus {
+            border-color: #3b82f6;
+        }
+
+        .chart-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+            color: #94a3b8;
+            font-size: 12px;
         }
 
         .chart-container {
             position: relative;
-            height: 300px;
+            height: 350px;
             width: 100%;
+        }
+
+        .chart-message {
+            color: #94a3b8;
+            font-size: 13px;
+            margin-top: 12px;
+            min-height: 20px;
         }
 
         /* TABLE */
@@ -261,10 +335,6 @@
             .grid {
                 grid-template-columns: repeat(2, 1fr);
             }
-
-            .chart-grid {
-                grid-template-columns: 1fr;
-            }
         }
 
         @media (max-width: 550px) {
@@ -307,7 +377,20 @@
             }
 
             .chart-container {
-                height: 250px;
+                height: 280px;
+            }
+
+            .chart-filters {
+                width: 100%;
+            }
+
+            .chart-filters select {
+                width: 100%;
+            }
+
+            .chart-tab {
+                flex: 1;
+                padding: 10px;
             }
         }
     </style>
@@ -486,40 +569,68 @@
     <h2 class="section-title">Biểu đồ quan trắc</h2>
 
     <p class="section-subtitle">
-        Theo dõi sự thay đổi các thông số môi trường theo thời gian
+        Theo dõi sự thay đổi các thông số cảm biến theo thời gian thực
+        và lịch sử 7 ngày gần nhất.
     </p>
 
-    <div class="chart-grid" style="margin-top:15px">
+    <div class="chart-card" style="margin-top:15px">
 
-        <div class="chart-card">
-            <h3>🌡️ Nhiệt độ và độ ẩm</h3>
-            <div class="chart-container">
-                <canvas id="environmentChart"></canvas>
+        <div class="chart-toolbar">
+
+            <div class="chart-tabs">
+                <button class="chart-tab active"
+                        id="liveTab"
+                        onclick="changeChartMode('live')">
+                    🔴 Thời gian thực
+                </button>
+
+                <button class="chart-tab"
+                        id="historyTab"
+                        onclick="changeChartMode('history')">
+                    📅 7 ngày vừa qua
+                </button>
             </div>
+
+            <div class="chart-filters">
+                <select id="sensorSelect" onchange="changeSensor()">
+                    <option value="temperature">Nhiệt độ (°C)</option>
+                    <option value="humidity">Độ ẩm (%)</option>
+                    <option value="light">Cường độ ánh sáng (Lux)</option>
+                    <option value="windSpeed">Tốc độ gió (m/s)</option>
+                    <option value="windAngle">Góc hướng gió (°)</option>
+                    <option value="rpm">Tốc độ quay (RPM)</option>
+                    <option value="rain">Trạng thái mưa</option>
+                </select>
+            </div>
+
         </div>
 
-        <div class="chart-card">
-            <h3>🌬️ Tốc độ gió</h3>
-            <div class="chart-container">
-                <canvas id="windChart"></canvas>
-            </div>
+        <div class="chart-info">
+            <span id="chartTitle">Biểu đồ nhiệt độ thời gian thực</span>
+            <span id="chartStatus">Đang chờ dữ liệu...</span>
         </div>
 
-        <div class="chart-card">
-            <h3>☀️ Cường độ ánh sáng</h3>
-            <div class="chart-container">
-                <canvas id="lightChart"></canvas>
-            </div>
+        <div class="chart-container">
+            <canvas id="sensorChart"></canvas>
         </div>
+
+        <p class="chart-message" id="chartMessage">
+            Biểu đồ sẽ tự động cập nhật khi có dữ liệu mới từ ESP32.
+        </p>
 
     </div>
 
 
-    <!-- HISTORY -->
+    <!-- HISTORY TABLE -->
 
     <h2 class="section-title">Lịch sử quan trắc</h2>
 
-    <div class="chart-card">
+    <p class="section-subtitle">
+        Các bản ghi lịch sử được đọc trực tiếp từ Firebase Realtime Database.
+    </p>
+
+    <div class="chart-card" style="margin-top:15px">
+
         <div class="table-wrap">
             <table>
                 <thead>
@@ -537,14 +648,17 @@
                 <tbody id="historyTable">
                     <tr>
                         <td colspan="7" class="empty">
-                            Chưa có dữ liệu lịch sử. Đang chờ dữ liệu từ Firebase...
+                            Đang tải dữ liệu lịch sử...
                         </td>
                     </tr>
                 </tbody>
             </table>
         </div>
+
     </div>
 
+
+    <!-- FOOTER -->
 
     <footer>
         TRẠM QUAN TRẮC THỜI TIẾT ESP32
@@ -557,199 +671,383 @@
 
 <script>
 
-// ======================================
-// CẤU HÌNH FIREBASE REALTIME DATABASE
-// ======================================
+// =====================================================
+// 1. CAU HINH FIREBASE
+// =====================================================
+
+const FIREBASE_BASE_URL =
+    "https://tram-quan-trac-thoi-tiet-9d57d-default-rtdb.asia-southeast1.firebasedatabase.app";
 
 const FIREBASE_CURRENT_URL =
-    "https://tram-quan-trac-thoi-tiet-9d57d-default-rtdb.asia-southeast1.firebasedatabase.app/tram_quan_trac/current.json";
+    FIREBASE_BASE_URL + "/tram_quan_trac/current.json";
+
+const FIREBASE_HISTORY_URL =
+    FIREBASE_BASE_URL + "/tram_quan_trac/history.json";
+
+
+// =====================================================
+// 2. CAU HINH CAP NHAT
+// =====================================================
 
 const POLL_INTERVAL_MS = 5000;
-const MAX_HISTORY_ITEMS = 20;
-const historyLog = [];
+
+// Thoi gian hien thi bieu do thoi gian thuc: 30 phut
+const LIVE_WINDOW_MS = 30 * 60 * 1000;
+
+// Thoi gian lich su: 7 ngay
+const HISTORY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+// So ban ghi toi da hien thi tren bang
+const MAX_TABLE_ITEMS = 100;
+
+// So diem toi da tren bieu do lich su
+const MAX_CHART_POINTS = 1500;
+
+let currentMode = "live";
+let selectedSensor = "temperature";
+
+let liveHistory = [];
+let historyData = [];
+
 let lastSampleSignature = "";
 
+let isFetchingHistory = false;
+let lastHistoryFetch = 0;
 
-// ======================================
-// CẤU HÌNH BIỂU ĐỒ
-// ======================================
+
+// =====================================================
+// 3. CAU HINH CAC THONG SO CAM BIEN
+// =====================================================
+
+const SENSOR_CONFIG = {
+
+    temperature: {
+        label: "Nhiệt độ",
+        unit: "°C",
+        color: "#f59e0b",
+        decimals: 1
+    },
+
+    humidity: {
+        label: "Độ ẩm",
+        unit: "%",
+        color: "#38bdf8",
+        decimals: 1
+    },
+
+    light: {
+        label: "Cường độ ánh sáng",
+        unit: "Lux",
+        color: "#facc15",
+        decimals: 0
+    },
+
+    windSpeed: {
+        label: "Tốc độ gió",
+        unit: "m/s",
+        color: "#34d399",
+        decimals: 2
+    },
+
+    windAngle: {
+        label: "Góc hướng gió",
+        unit: "°",
+        color: "#a78bfa",
+        decimals: 0
+    },
+
+    rpm: {
+        label: "Tốc độ quay",
+        unit: "RPM",
+        color: "#fb7185",
+        decimals: 1
+    },
+
+    rain: {
+        label: "Trạng thái mưa",
+        unit: "",
+        color: "#60a5fa",
+        decimals: 0
+    }
+
+};
+
+
+// =====================================================
+// 4. KHOI TAO CHART.JS
+// =====================================================
 
 Chart.defaults.color = "#94a3b8";
 Chart.defaults.borderColor = "#263449";
 
-const commonOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: false,
-    plugins: {
-        legend: {
-            labels: {
-                color: "#cbd5e1"
-            }
-        }
-    },
-    scales: {
-        x: {
-            grid: {
-                color: "#263449"
-            }
+const sensorChart = new Chart(
+    document.getElementById("sensorChart"),
+    {
+        type: "line",
+
+        data: {
+            labels: [],
+            datasets: [{
+                label: "Nhiệt độ",
+                data: [],
+                borderColor: "#f59e0b",
+                backgroundColor: "rgba(245,158,11,0.12)",
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 5,
+                tension: 0.3,
+                fill: true
+            }]
         },
-        y: {
-            grid: {
-                color: "#263449"
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+
+            interaction: {
+                intersect: false,
+                mode: "index"
             },
-            beginAtZero: true
+
+            plugins: {
+                legend: {
+                    display: true,
+                    labels: {
+                        color: "#cbd5e1"
+                    }
+                },
+
+                tooltip: {
+                    callbacks: {
+                        label: function(context) {
+                            const config =
+                                SENSOR_CONFIG[selectedSensor];
+
+                            return config.label + ": " +
+                                context.parsed.y + " " +
+                                config.unit;
+                        }
+                    }
+                }
+            },
+
+            scales: {
+                x: {
+                    ticks: {
+                        color: "#94a3b8",
+                        maxTicksLimit: 10,
+                        maxRotation: 0
+                    },
+
+                    grid: {
+                        color: "#263449"
+                    }
+                },
+
+                y: {
+                    ticks: {
+                        color: "#94a3b8"
+                    },
+
+                    grid: {
+                        color: "#263449"
+                    },
+
+                    beginAtZero: false
+                }
+            }
         }
     }
-};
-
-
-// ======================================
-// KHỞI TẠO BIỂU ĐỒ
-// ======================================
-
-const environmentChart = new Chart(
-    document.getElementById("environmentChart"),
-    {
-        type: "line",
-        data: {
-            labels: [],
-            datasets: [
-                {
-                    label: "Nhiệt độ (°C)",
-                    data: [],
-                    borderColor: "#f59e0b",
-                    backgroundColor: "#f59e0b",
-                    tension: 0.35
-                },
-                {
-                    label: "Độ ẩm (%)",
-                    data: [],
-                    borderColor: "#38bdf8",
-                    backgroundColor: "#38bdf8",
-                    tension: 0.35
-                }
-            ]
-        },
-        options: commonOptions
-    }
 );
 
 
-const windChart = new Chart(
-    document.getElementById("windChart"),
-    {
-        type: "line",
-        data: {
-            labels: [],
-            datasets: [{
-                label: "Tốc độ gió (m/s)",
-                data: [],
-                borderColor: "#34d399",
-                backgroundColor: "#34d399",
-                tension: 0.35
-            }]
-        },
-        options: commonOptions
+// =====================================================
+// 5. CHUAN HOA DU LIEU FIREBASE
+// =====================================================
+
+function isRainingValue(value) {
+
+    if (
+        value === true ||
+        value === 1 ||
+        value === "1" ||
+        value === "true"
+    ) {
+        return true;
     }
-);
 
-
-const lightChart = new Chart(
-    document.getElementById("lightChart"),
-    {
-        type: "line",
-        data: {
-            labels: [],
-            datasets: [{
-                label: "Ánh sáng (Lux)",
-                data: [],
-                borderColor: "#facc15",
-                backgroundColor: "#facc15",
-                tension: 0.35
-            }]
-        },
-        options: commonOptions
+    if (
+        value === false ||
+        value === 0 ||
+        value === "0" ||
+        value === "false"
+    ) {
+        return false;
     }
-);
 
-
-// ======================================
-// CHUẨN HÓA DỮ LIỆU TỪ FIREBASE
-// ======================================
-
-function isRainingValue(rainVal) {
-    if (rainVal === true || rainVal === 1 || rainVal === "1" || rainVal === "true") return true;
-    if (rainVal === false || rainVal === 0 || rainVal === "0" || rainVal === "false") return false;
     return null;
 }
 
-function normalizeFirebaseData(raw) {
-    const receivedAt = Date.now();
-    const angleVal = raw.windAngle ?? raw.angle ?? null;
-    const rainFlag = isRainingValue(raw.rain);
+
+function normalizeFirebaseData(raw, fallbackTimestamp = null) {
+
+    if (!raw || typeof raw !== "object") {
+        return null;
+    }
+
+    const timestampValue =
+        Number(raw.timestamp) ||
+        Number(fallbackTimestamp) ||
+        Date.now();
 
     return {
-        temperature: raw.temperature !== undefined ? Number(raw.temperature) : null,
-        humidity: raw.humidity !== undefined ? Number(raw.humidity) : null,
-        light: raw.light !== undefined ? Number(raw.light) : null,
-        windSpeed: raw.windSpeed !== undefined ? Number(raw.windSpeed) : null,
+
+        temperature: raw.temperature !== undefined
+            ? Number(raw.temperature)
+            : null,
+
+        humidity: raw.humidity !== undefined
+            ? Number(raw.humidity)
+            : null,
+
+        light: raw.light !== undefined
+            ? Number(raw.light)
+            : null,
+
+        windSpeed: raw.windSpeed !== undefined
+            ? Number(raw.windSpeed)
+            : null,
+
         windDirection: raw.windDirection ?? "--",
-        rain: rainFlag,
+
+        rain: isRainingValue(raw.rain),
+
         windLevel: raw.windLevel ?? "--",
-        rpm: raw.rpm !== undefined ? Number(raw.rpm) : null,
-        angle: angleVal !== null ? Number(angleVal) : null,
+
+        rpm: raw.rpm !== undefined
+            ? Number(raw.rpm)
+            : null,
+
+        windAngle: raw.windAngle !== undefined
+            ? Number(raw.windAngle)
+            : null,
+
         forecast: raw.forecast ?? "Chưa có dữ liệu dự báo",
+
         uptimeMs: raw.uptime_ms ?? null,
-        timestamp: raw.timestamp ?? receivedAt
+
+        timestamp: timestampValue
     };
 }
 
 
-// ======================================
-// CẬP NHẬT GIAO DIỆN TỪ DỮ LIỆU
-// ======================================
+// =====================================================
+// 6. DINH DANG DU LIEU
+// =====================================================
+
+function formatNumber(value, decimals = 1) {
+
+    if (
+        value === null ||
+        value === undefined ||
+        Number.isNaN(Number(value))
+    ) {
+        return "--";
+    }
+
+    return Number(value).toFixed(decimals);
+}
+
+
+function formatDateTime(timestamp) {
+
+    return new Date(timestamp).toLocaleString("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric"
+    });
+}
+
+
+function formatTime(timestamp) {
+
+    if (currentMode === "live") {
+        return new Date(timestamp).toLocaleTimeString("vi-VN");
+    }
+
+    return new Date(timestamp).toLocaleString("vi-VN", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+
+function getSensorValue(item, sensor) {
+
+    if (sensor === "rain") {
+        if (item.rain === true) return 1;
+        if (item.rain === false) return 0;
+        return null;
+    }
+
+    const value = item[sensor];
+
+    if (
+        value === null ||
+        value === undefined ||
+        Number.isNaN(Number(value))
+    ) {
+        return null;
+    }
+
+    return Number(value);
+}
+
+
+// =====================================================
+// 7. CAP NHAT GIAO DIEN TONG QUAN
+// =====================================================
 
 function updateDashboard(data) {
+
     document.getElementById("temperature").textContent =
-        data.temperature !== null && !Number.isNaN(data.temperature)
-            ? data.temperature.toFixed(1)
-            : "--";
+        formatNumber(data.temperature, 1);
 
     document.getElementById("humidity").textContent =
-        data.humidity !== null && !Number.isNaN(data.humidity)
-            ? data.humidity.toFixed(1)
-            : "--";
+        formatNumber(data.humidity, 1);
 
     document.getElementById("light").textContent =
-        data.light !== null && !Number.isNaN(data.light)
+        data.light !== null
             ? Math.round(data.light)
             : "--";
 
     document.getElementById("windSpeed").textContent =
-        data.windSpeed !== null && !Number.isNaN(data.windSpeed)
-            ? data.windSpeed.toFixed(2)
-            : "--";
+        formatNumber(data.windSpeed, 2);
 
     document.getElementById("windDirection").textContent =
         data.windDirection ?? "--";
 
     document.getElementById("rain").textContent =
-        data.rain === true ? "Có mưa" :
-        data.rain === false ? "Không mưa" : "--";
+        data.rain === true
+            ? "Có mưa"
+            : data.rain === false
+                ? "Không mưa"
+                : "--";
 
     document.getElementById("windLevel").textContent =
         data.windLevel ?? "--";
 
     document.getElementById("rpm").textContent =
-        data.rpm !== null && !Number.isNaN(data.rpm)
-            ? data.rpm.toFixed(1)
-            : "--";
+        formatNumber(data.rpm, 1);
 
     document.getElementById("angle").textContent =
-        data.angle !== null && !Number.isNaN(data.angle)
-            ? Math.round(data.angle)
-            : "--";
+        formatNumber(data.windAngle, 0);
 
     document.getElementById("forecast").textContent =
         data.forecast ?? "Chưa có dữ liệu dự báo";
@@ -759,143 +1057,506 @@ function updateDashboard(data) {
 }
 
 
-// ======================================
-// CẬP NHẬT TRẠNG THÁI KẾT NỐI
-// ======================================
+// =====================================================
+// 8. TRANG THAI KET NOI FIREBASE
+// =====================================================
 
 function setConnectionStatus(state, message) {
+
     const dot = document.getElementById("connectionDot");
     const text = document.getElementById("connectionText");
 
     if (state === "connected") {
+
         dot.style.background = "#22c55e";
         text.textContent = message || "Đã kết nối Firebase";
+
     } else if (state === "error") {
+
         dot.style.background = "#ef4444";
         text.textContent = message || "Lỗi kết nối Firebase";
+
     } else {
+
         dot.style.background = "#f59e0b";
-        text.textContent = message || "Chờ dữ liệu Firebase";
+        text.textContent = message || "Đang chờ dữ liệu Firebase";
+
     }
 }
 
 
-// ======================================
-// CẬP NHẬT BIỂU ĐỒ TỪ LỊCH SỬ
-// ======================================
+// =====================================================
+// 9. VE BIEU DO
+// =====================================================
 
-function updateCharts(history) {
-    const labels = history.map(item =>
-        new Date(item.timestamp).toLocaleTimeString("vi-VN")
+function updateSensorChart(data) {
+
+    const config = SENSOR_CONFIG[selectedSensor];
+
+    const labels = data.map(item =>
+        formatTime(item.timestamp)
     );
 
-    const temperatures = history.map(item => item.temperature);
-    const humidities = history.map(item => item.humidity);
-    const winds = history.map(item => item.windSpeed);
-    const lights = history.map(item => item.light);
+    const values = data.map(item => {
 
-    environmentChart.data.labels = labels;
-    environmentChart.data.datasets[0].data = temperatures;
-    environmentChart.data.datasets[1].data = humidities;
-    environmentChart.update();
+        const value = getSensorValue(item, selectedSensor);
 
-    windChart.data.labels = labels;
-    windChart.data.datasets[0].data = winds;
-    windChart.update();
+        return value;
 
-    lightChart.data.labels = labels;
-    lightChart.data.datasets[0].data = lights;
-    lightChart.update();
-}
-
-
-// ======================================
-// CẬP NHẬT BẢNG LỊCH SỬ
-// ======================================
-
-function updateHistoryTable(history) {
-    const tbody = document.getElementById("historyTable");
-
-    if (!history || history.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="7" class="empty">
-                    Chưa có dữ liệu lịch sử
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    tbody.innerHTML = "";
-
-    history.slice().reverse().forEach(item => {
-        const row = document.createElement("tr");
-
-        const values = [
-            new Date(item.timestamp).toLocaleString("vi-VN"),
-            item.temperature !== null ? `${item.temperature.toFixed(1)} °C` : "--",
-            item.humidity !== null ? `${item.humidity.toFixed(1)} %` : "--",
-            item.light !== null ? `${Math.round(item.light)} Lux` : "--",
-            item.windSpeed !== null ? `${item.windSpeed.toFixed(2)} m/s` : "--",
-            item.windDirection ?? "--",
-            item.rain === true ? "Có mưa" :
-            item.rain === false ? "Không mưa" : "--"
-        ];
-
-        values.forEach(value => {
-            const cell = document.createElement("td");
-            cell.textContent = value;
-            row.appendChild(cell);
-        });
-
-        tbody.appendChild(row);
     });
+
+    sensorChart.data.labels = labels;
+
+    sensorChart.data.datasets[0].label =
+        config.label + (config.unit ? " (" + config.unit + ")" : "");
+
+    sensorChart.data.datasets[0].data = values;
+
+    sensorChart.data.datasets[0].borderColor = config.color;
+
+    sensorChart.data.datasets[0].backgroundColor =
+        config.color + "20";
+
+    sensorChart.update("none");
+
+    document.getElementById("chartTitle").textContent =
+        currentMode === "live"
+            ? "Biểu đồ " + config.label.toLowerCase() + " thời gian thực"
+            : "Biểu đồ " + config.label.toLowerCase() + " trong 7 ngày";
+
+    document.getElementById("chartStatus").textContent =
+        data.length + " mẫu dữ liệu";
+
+    if (data.length === 0) {
+
+        document.getElementById("chartMessage").textContent =
+            "Chưa có dữ liệu cho thông số này.";
+
+    } else if (currentMode === "live") {
+
+        document.getElementById("chartMessage").textContent =
+            "Đang theo dõi dữ liệu mới nhất từ Firebase. " +
+            "Biểu đồ giữ dữ liệu trong 30 phút gần nhất.";
+
+    } else {
+
+        document.getElementById("chartMessage").textContent =
+            "Dữ liệu lịch sử được lấy từ Firebase trong 7 ngày gần nhất.";
+
+    }
 }
 
 
-// ======================================
-// LẤY DỮ LIỆU TỪ FIREBASE
-// ======================================
+// =====================================================
+// 10. CHON CHE DO BIEU DO
+// =====================================================
+
+function changeChartMode(mode) {
+
+    currentMode = mode;
+
+    document.getElementById("liveTab")
+        .classList.toggle("active", mode === "live");
+
+    document.getElementById("historyTab")
+        .classList.toggle("active", mode === "history");
+
+    if (mode === "live") {
+
+        const now = Date.now();
+
+        liveHistory = liveHistory.filter(item =>
+            now - item.timestamp <= LIVE_WINDOW_MS
+        );
+
+        updateSensorChart(liveHistory);
+
+        document.getElementById("chartMessage").textContent =
+            "Đang hiển thị dữ liệu thời gian thực.";
+
+    } else {
+
+        loadHistoryFromFirebase(true);
+
+    }
+}
+
+
+// =====================================================
+// 11. CHON THONG SO CAM BIEN
+// =====================================================
+
+function changeSensor() {
+
+    selectedSensor =
+        document.getElementById("sensorSelect").value;
+
+    if (currentMode === "live") {
+
+        updateSensorChart(liveHistory);
+
+    } else {
+
+        updateSensorChart(historyData);
+
+    }
+}
+
+
+// =====================================================
+// 12. LAY DU LIEU THOI GIAN THUC
+// =====================================================
 
 async function fetchFromFirebase() {
+
     try {
-        const response = await fetch(FIREBASE_CURRENT_URL, { cache: "no-store" });
+
+        const response = await fetch(
+            FIREBASE_CURRENT_URL,
+            {
+                cache: "no-store"
+            }
+        );
+
         if (!response.ok) {
             throw new Error("HTTP " + response.status);
         }
 
         const raw = await response.json();
+
         if (!raw) {
-            setConnectionStatus("waiting", "Đang chờ dữ liệu từ ESP32...");
+
+            setConnectionStatus(
+                "waiting",
+                "Đang chờ dữ liệu từ ESP32..."
+            );
+
             return;
         }
 
         const normalized = normalizeFirebaseData(raw);
-        updateDashboard(normalized);
-        setConnectionStatus("connected", "Đã kết nối Firebase");
 
-        // Tránh thêm trùng lặp nếu ESP32 chưa gửi mẫu mới (dựa theo uptime_ms hoặc giá trị)
+        if (!normalized) {
+            return;
+        }
+
+        updateDashboard(normalized);
+
+        setConnectionStatus(
+            "connected",
+            "Đã kết nối Firebase"
+        );
+
+        // Kiem tra mau du lieu moi
         const signature = normalized.uptimeMs !== null
             ? String(normalized.uptimeMs)
-            : `${normalized.temperature}|${normalized.humidity}|${normalized.light}|${normalized.windSpeed}|${normalized.rain}`;
+            : String(normalized.timestamp);
 
         if (signature !== lastSampleSignature) {
+
             lastSampleSignature = signature;
-            historyLog.push(normalized);
-            if (historyLog.length > MAX_HISTORY_ITEMS) {
-                historyLog.shift();
+
+            liveHistory.push(normalized);
+
+            // Chi giu 30 phut gan nhat
+            const cutoff = Date.now() - LIVE_WINDOW_MS;
+
+            liveHistory = liveHistory.filter(item =>
+                item.timestamp >= cutoff
+            );
+
+            // Gioi han so diem tren bieu do
+            if (liveHistory.length > 500) {
+                liveHistory.shift();
             }
-            updateCharts(historyLog);
-            updateHistoryTable(historyLog);
+
+            if (currentMode === "live") {
+                updateSensorChart(liveHistory);
+            }
         }
-    } catch (err) {
-        setConnectionStatus("error", "Lỗi kết nối Firebase");
+
+    } catch (error) {
+
+        console.error("Firebase current error:", error);
+
+        setConnectionStatus(
+            "error",
+            "Lỗi kết nối Firebase"
+        );
+
     }
 }
 
-fetchFromFirebase();
-setInterval(fetchFromFirebase, POLL_INTERVAL_MS);
+
+// =====================================================
+// 13. LAY LICH SU 7 NGAY TU FIREBASE
+// =====================================================
+
+async function loadHistoryFromFirebase(force = false) {
+
+    if (isFetchingHistory) {
+        return;
+    }
+
+    // Khong tai lai lien tuc khi nguoi dung dang xem lich su
+    if (
+        !force &&
+        Date.now() - lastHistoryFetch < 30000
+    ) {
+        return;
+    }
+
+    isFetchingHistory = true;
+
+    document.getElementById("chartStatus").textContent =
+        "Đang tải lịch sử...";
+
+    document.getElementById("chartMessage").textContent =
+        "Đang đọc dữ liệu lịch sử 7 ngày từ Firebase.";
+
+    try {
+
+        const now = Date.now();
+
+        const startTime = now - HISTORY_WINDOW_MS;
+
+        // Truy van cac ban ghi co timestamp trong 7 ngay gan nhat
+        const query =
+            "?orderBy=" + encodeURIComponent('"timestamp"') +
+            "&startAt=" + startTime +
+            "&endAt=" + now +
+            "&limitToLast=20160";
+
+        const url = FIREBASE_HISTORY_URL + query;
+
+        const response = await fetch(
+            url,
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const raw = await response.json();
+
+        historyData = [];
+
+        if (raw && typeof raw === "object") {
+
+            Object.keys(raw).forEach(key => {
+
+                const item = normalizeFirebaseData(
+                    raw[key],
+                    key
+                );
+
+                if (
+                    item &&
+                    item.timestamp >= startTime &&
+                    item.timestamp <= now
+                ) {
+                    historyData.push(item);
+                }
+
+            });
+
+        }
+
+        // Sap xep theo thoi gian tang dan
+        historyData.sort((a, b) =>
+            a.timestamp - b.timestamp
+        );
+
+        lastHistoryFetch = Date.now();
+
+        updateHistoryTable(historyData);
+
+        if (currentMode === "history") {
+
+            const chartData = reduceChartData(
+                historyData,
+                MAX_CHART_POINTS
+            );
+
+            updateSensorChart(chartData);
+
+        }
+
+        if (historyData.length === 0) {
+
+            document.getElementById("chartMessage").textContent =
+                "Chưa có bản ghi lịch sử trong 7 ngày. " +
+                "Kiểm tra ESP32 đã lưu dữ liệu vào nhánh history chưa.";
+
+            document.getElementById("chartStatus").textContent =
+                "Chưa có dữ liệu";
+
+        }
+
+    } catch (error) {
+
+        console.error("Firebase history error:", error);
+
+        document.getElementById("chartStatus").textContent =
+            "Lỗi tải dữ liệu lịch sử";
+
+        document.getElementById("chartMessage").textContent =
+            "Không đọc được lịch sử Firebase. " +
+            "Hãy kiểm tra Rules và cấu trúc dữ liệu.";
+
+    } finally {
+
+        isFetchingHistory = false;
+
+    }
+}
+
+
+// =====================================================
+// 14. GIOI HAN SO DIEM BIEU DO
+// =====================================================
+
+function reduceChartData(data, maxPoints) {
+
+    if (data.length <= maxPoints) {
+        return data;
+    }
+
+    const result = [];
+
+    const step = (data.length - 1) / (maxPoints - 1);
+
+    for (let i = 0; i < maxPoints; i++) {
+
+        const index = Math.round(i * step);
+
+        result.push(data[index]);
+
+    }
+
+    return result;
+}
+
+
+// =====================================================
+// 15. CAP NHAT BANG LICH SU
+// =====================================================
+
+function updateHistoryTable(history) {
+
+    const tbody = document.getElementById("historyTable");
+
+    if (!history || history.length === 0) {
+
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="empty">
+                    Chưa có dữ liệu lịch sử từ Firebase.
+                </td>
+            </tr>
+        `;
+
+        return;
+    }
+
+    tbody.innerHTML = "";
+
+    // Hien thi cac ban ghi moi nhat truoc
+    history
+        .slice()
+        .reverse()
+        .slice(0, MAX_TABLE_ITEMS)
+        .forEach(item => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+
+                formatDateTime(item.timestamp),
+
+                item.temperature !== null
+                    ? formatNumber(item.temperature, 1) + " °C"
+                    : "--",
+
+                item.humidity !== null
+                    ? formatNumber(item.humidity, 1) + " %"
+                    : "--",
+
+                item.light !== null
+                    ? Math.round(item.light) + " Lux"
+                    : "--",
+
+                item.windSpeed !== null
+                    ? formatNumber(item.windSpeed, 2) + " m/s"
+                    : "--",
+
+                item.windDirection ?? "--",
+
+                item.rain === true
+                    ? "Có mưa"
+                    : item.rain === false
+                        ? "Không mưa"
+                        : "--"
+
+            ];
+
+            values.forEach(value => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                row.appendChild(cell);
+
+            });
+
+            tbody.appendChild(row);
+
+        });
+
+}
+
+
+// =====================================================
+// 16. KHOI DONG HE THONG
+// =====================================================
+
+async function startDashboard() {
+
+    // Lay du lieu hien tai ngay khi mo trang
+    await fetchFromFirebase();
+
+    // Cap nhat current moi 5 giay
+    setInterval(
+        fetchFromFirebase,
+        POLL_INTERVAL_MS
+    );
+
+    // Tai lich su ban dau
+    await loadHistoryFromFirebase(true);
+
+    // Tu dong tai lai lich su moi 30 giay
+    setInterval(() => {
+
+        if (currentMode === "history") {
+
+            loadHistoryFromFirebase(true);
+
+        }
+
+    }, 30000);
+
+}
+
+
+// =====================================================
+// 17. CHAY CHUONG TRINH
+// =====================================================
+
+startDashboard();
 
 </script>
 
