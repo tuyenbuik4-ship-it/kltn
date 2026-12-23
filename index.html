@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -31,7 +30,6 @@
         }
 
         /* HEADER */
-
         header {
             display: flex;
             justify-content: space-between;
@@ -92,7 +90,6 @@
         }
 
         /* SECTION */
-
         .section-title {
             font-size: 19px;
             margin: 25px 0 15px;
@@ -106,7 +103,6 @@
         }
 
         /* GRID */
-
         .grid {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
@@ -163,7 +159,6 @@
         }
 
         /* FORECAST */
-
         .forecast {
             background: linear-gradient(110deg, #172554, #172b45);
             border: 1px solid #29436b;
@@ -192,7 +187,6 @@
         }
 
         /* CHART */
-
         .chart-card {
             background: #151f31;
             border: 1px solid #263449;
@@ -288,7 +282,6 @@
         }
 
         /* TABLE */
-
         .table-wrap {
             overflow-x: auto;
         }
@@ -321,7 +314,6 @@
         }
 
         /* FOOTER */
-
         footer {
             text-align: center;
             color: #64748b;
@@ -330,7 +322,6 @@
         }
 
         /* RESPONSIVE */
-
         @media (max-width: 1000px) {
             .grid {
                 grid-template-columns: repeat(2, 1fr);
@@ -401,7 +392,6 @@
 <div class="container">
 
     <!-- HEADER -->
-
     <header>
         <div class="logo">
             <div class="logo-icon">🌤️</div>
@@ -420,9 +410,7 @@
         </div>
     </header>
 
-
     <!-- OVERVIEW -->
-
     <h2 class="section-title">Tổng quan hệ thống</h2>
 
     <p class="section-subtitle">
@@ -509,7 +497,7 @@
             <div class="card-value" style="font-size:22px">
                 <span id="windLevel">--</span>
             </div>
-            <p class="card-note">Theo chương trình ESP32</p>
+            <p class="card-note">Thang Beaufort 0–12, tính theo tốc độ gió</p>
         </div>
 
         <div class="card">
@@ -549,9 +537,7 @@
 
     </div>
 
-
     <!-- FORECAST -->
-
     <h2 class="section-title">Dự báo thời tiết</h2>
 
     <div class="forecast">
@@ -563,9 +549,7 @@
         <div class="forecast-icon">🌤️</div>
     </div>
 
-
     <!-- CHARTS -->
-
     <h2 class="section-title">Biểu đồ quan trắc</h2>
 
     <p class="section-subtitle">
@@ -597,6 +581,7 @@
                     <option value="humidity">Độ ẩm (%)</option>
                     <option value="light">Cường độ ánh sáng (Lux)</option>
                     <option value="windSpeed">Tốc độ gió (m/s)</option>
+                    <option value="beaufort">Cấp gió Beaufort</option>
                     <option value="windAngle">Góc hướng gió (°)</option>
                     <option value="rpm">Tốc độ quay (RPM)</option>
                     <option value="rain">Trạng thái mưa</option>
@@ -620,9 +605,7 @@
 
     </div>
 
-
     <!-- HISTORY TABLE -->
-
     <h2 class="section-title">Lịch sử quan trắc</h2>
 
     <p class="section-subtitle">
@@ -640,6 +623,7 @@
                         <th>Độ ẩm</th>
                         <th>Ánh sáng</th>
                         <th>Tốc độ gió</th>
+                        <th>Cấp Beaufort</th>
                         <th>Hướng gió</th>
                         <th>Mưa</th>
                     </tr>
@@ -647,7 +631,7 @@
 
                 <tbody id="historyTable">
                     <tr>
-                        <td colspan="7" class="empty">
+                        <td colspan="8" class="empty">
                             Đang tải dữ liệu lịch sử...
                         </td>
                     </tr>
@@ -657,9 +641,7 @@
 
     </div>
 
-
     <!-- FOOTER -->
-
     <footer>
         TRẠM QUAN TRẮC THỜI TIẾT ESP32
         <br><br>
@@ -667,8 +649,6 @@
     </footer>
 
 </div>
-
-
 <script>
 
 // =====================================================
@@ -747,6 +727,13 @@ const SENSOR_CONFIG = {
         unit: "m/s",
         color: "#34d399",
         decimals: 2
+    },
+
+    beaufort: {
+        label: "Cấp gió Beaufort",
+        unit: "cấp",
+        color: "#f97316",
+        decimals: 0
     },
 
     windAngle: {
@@ -890,6 +877,68 @@ function isRainingValue(value) {
 }
 
 
+// =====================================================
+// 5A. PHAN LOAI CAP GIO BEAUFORT 0 - 12
+// =====================================================
+
+// Phan loai dua tren toc do gio (m/s), khong phu thuoc
+// vao chuoi windLevel tuy chinh cu do ESP32 gui len.
+
+function getBeaufort(speed) {
+
+    if (
+        speed === null ||
+        speed === undefined ||
+        !Number.isFinite(Number(speed))
+    ) {
+        return {
+            code: null,
+            name: "Chưa có dữ liệu"
+        };
+    }
+
+    const v = Math.max(0, Number(speed));
+
+    const levels = [
+        { max: 0.3,  code: 0,  name: "Lặng gió" },
+        { max: 1.6,  code: 1,  name: "Gió rất nhẹ" },
+        { max: 3.4,  code: 2,  name: "Gió nhẹ" },
+        { max: 5.5,  code: 3,  name: "Gió nhẹ" },
+        { max: 8.0,  code: 4,  name: "Gió vừa" },
+        { max: 10.8, code: 5,  name: "Gió khá mạnh" },
+        { max: 13.9, code: 6,  name: "Gió mạnh" },
+        { max: 17.2, code: 7,  name: "Gió mạnh" },
+        { max: 20.8, code: 8,  name: "Gió rất mạnh" },
+        { max: 24.5, code: 9,  name: "Gió bão" },
+        { max: 28.5, code: 10, name: "Bão lớn" },
+        { max: 32.7, code: 11, name: "Bão rất lớn" },
+        { max: Infinity, code: 12, name: "Bão dữ dội" }
+    ];
+
+    return levels.find(level => v < level.max) ||
+        levels[levels.length - 1];
+}
+
+
+function formatBeaufort(item) {
+
+    if (
+        !item ||
+        item.beaufortCode === null ||
+        item.beaufortCode === undefined
+    ) {
+        return "--";
+    }
+
+    return "Cấp " + item.beaufortCode +
+        " - " + item.beaufortName;
+}
+
+
+// =====================================================
+// 5B. CHUAN HOA DU LIEU FIREBASE
+// =====================================================
+
 function normalizeFirebaseData(raw, fallbackTimestamp = null) {
 
     if (!raw || typeof raw !== "object") {
@@ -900,6 +949,14 @@ function normalizeFirebaseData(raw, fallbackTimestamp = null) {
         Number(raw.timestamp) ||
         Number(fallbackTimestamp) ||
         Date.now();
+
+    const windSpeedValue =
+        raw.windSpeed !== undefined &&
+        raw.windSpeed !== null
+            ? Number(raw.windSpeed)
+            : null;
+
+    const beaufort = getBeaufort(windSpeedValue);
 
     return {
 
@@ -915,15 +972,18 @@ function normalizeFirebaseData(raw, fallbackTimestamp = null) {
             ? Number(raw.light)
             : null,
 
-        windSpeed: raw.windSpeed !== undefined
-            ? Number(raw.windSpeed)
-            : null,
+        windSpeed: windSpeedValue,
 
         windDirection: raw.windDirection ?? "--",
 
         rain: isRainingValue(raw.rain),
 
+        // Gia tri cap gio cu ESP32 gui len, giu lai de tham khao.
         windLevel: raw.windLevel ?? "--",
+
+        // Cap Beaufort duoc tinh lai tu toc do gio.
+        beaufortCode: beaufort.code,
+        beaufortName: beaufort.name,
 
         rpm: raw.rpm !== undefined
             ? Number(raw.rpm)
@@ -996,6 +1056,10 @@ function getSensorValue(item, sensor) {
         return null;
     }
 
+    if (sensor === "beaufort") {
+        return item.beaufortCode;
+    }
+
     const value = item[sensor];
 
     if (
@@ -1041,7 +1105,11 @@ function updateDashboard(data) {
                 : "--";
 
     document.getElementById("windLevel").textContent =
-        data.windLevel ?? "--";
+        data.beaufortCode === null ||
+        data.beaufortCode === undefined
+            ? "--"
+            : "Cấp " + data.beaufortCode +
+              " - " + data.beaufortName;
 
     document.getElementById("rpm").textContent =
         formatNumber(data.rpm, 1);
@@ -1453,7 +1521,7 @@ function updateHistoryTable(history) {
 
         tbody.innerHTML = `
             <tr>
-                <td colspan="7" class="empty">
+                <td colspan="8" class="empty">
                     Chưa có dữ liệu lịch sử từ Firebase.
                 </td>
             </tr>
@@ -1492,6 +1560,8 @@ function updateHistoryTable(history) {
                 item.windSpeed !== null
                     ? formatNumber(item.windSpeed, 2) + " m/s"
                     : "--",
+
+                formatBeaufort(item),
 
                 item.windDirection ?? "--",
 
